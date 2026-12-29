@@ -1,35 +1,35 @@
 {
-  "updated_at": "2026-12-29 15:10:31 CST",
+  "updated_at": "2026-12-29 15:28:58 CST",
   "channels": 151,
-  "programmes": 8662,
+  "programmes": 8587,
   "window": {
-    "from": "20261229091031",
+    "from": "20261229092858",
     "to": "20261231060000"
   },
   "files": [
     {
       "name": "epg_cn.xml",
       "channels": 151,
-      "size_bytes": 1594149,
-      "programmes": 8662
+      "size_bytes": 1580127,
+      "programmes": 8587
     },
     {
       "name": "epg_cn.xml.gz",
       "channels": 151,
-      "size_bytes": 136249,
-      "programmes": 8662
+      "size_bytes": 135392,
+      "programmes": 8587
     },
     {
       "name": "epg_lite.xml",
       "channels": 151,
-      "size_bytes": 1250107,
-      "programmes": 7722
+      "size_bytes": 1238363,
+      "programmes": 7649
     },
     {
       "name": "epg_lite.xml.gz",
       "channels": 151,
-      "size_bytes": 103099,
-      "programmes": 7722
+      "size_bytes": 102263,
+      "programmes": 7649
     },
     {
       "name": "epg_51zmt.xml.gz",

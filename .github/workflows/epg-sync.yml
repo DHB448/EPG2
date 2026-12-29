@@ -71,12 +71,12 @@ jobs:
         run: |
           git config user.name  "epg-bot"
           git config user.email "epg-bot@users.noreply.github.com"
-          git fetch origin main
-          git rebase origin/main
           git add epg/
           if git diff --cached --quiet; then
             echo "No EPG change, skip commit."
-          else
-            git commit -m "chore: update EPG $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M CST')"
-            git push
+            exit 0
           fi
+          git commit -m "chore: update EPG $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M CST')"
+          git fetch origin main
+          git rebase origin/main
+          git push

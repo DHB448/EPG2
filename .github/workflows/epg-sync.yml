@@ -80,3 +80,11 @@ jobs:
           git fetch origin main
           git rebase origin/main
           git push
+
+      - name: Mirror EPG to Gitee (optional)
+        env:
+          GITEE_USER: ${{ secrets.GITEE_USER }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_REPO: ${{ secrets.GITEE_REPO }}
+          GITEE_BRANCH: ${{ secrets.GITEE_BRANCH }}
+        run: bash scripts/sync-to-gitee.sh

@@ -39,6 +39,7 @@
 - **元数据真实**：`index.json` 在全部步骤结束后按最终文件重算，包含瘦身版（原仓库在第一步生成，频道数和体积严重失真）。
 - **自检有效**：按 `<programme channel="...">` 统计真实节目数和别名，不足则阻断提交；加频道数 / 未来节目门禁，异常时保留上次完好文件。
 - **并发与容错**：commit 前 `git fetch && git rebase`，避免手动运行与定时任务撞车导致推送失败；主源失败自动切 51zmt 全量兜底，两源都失败才告警退出且不动仓库文件；设置 30 分钟超时。
+- **可选 Gitee 镜像**：配置仓库 Secrets `GITEE_USER`、`GITEE_TOKEN`、`GITEE_REPO`（以及可选 `GITEE_BRANCH`，默认 `main`）后，每次同步会自动把 `epg/*.xml.gz` 与 `index.json` 镜像到 Gitee；未配置则跳过，Gitee 失败也不影响 GitHub 主流程。
 
 ## 文件结构
 
@@ -54,6 +55,7 @@ scripts/fill-catvod.py          # catvod 补百视通增值台
 scripts/add-alias.py            # display-name 别名
 scripts/roll-forward.py         # 停更顺延与续一天
 scripts/finalize-epg.py         # 时间窗清理、校验、瘦身版、index.json
+scripts/sync-to-gitee.sh        # 可选：镜像 epg/ 产物到 Gitee
 epg/                            # 工作流生成的最终产物
 ```
 

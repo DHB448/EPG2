@@ -1,0 +1,82 @@
+name: epg2-sync
+
+on:
+  # UTC 21:00 = 北京时间次日 05:00，每天自动运行一次
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: epg2-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch upstream EPG
+        run: bash scripts/update-epg.sh
+
+      - name: Add 4K channels
+        run: python3 scripts/add-4k.py epg/epg_cn.xml epg/epg_cn.xml
+
+      - name: Add Hubei / local channels
+        run: |
+          python3 scripts/add-local-epg.py epg/epg_cn.xml epg/epg_cn.xml \
+            || echo "::warning::地面频道补全失败，保留现状"
+
+      - name: Fill pay channels from 51zmt
+        run: |
+          python3 scripts/fill-51zmt.py epg/epg_cn.xml epg/epg_51zmt.xml.gz \
+            || echo "::warning::付费频道补全失败，保留现状"
+
+      - name: Fill BesTV channels from catvod
+        run: |
+          python3 scripts/fill-catvod.py epg/epg_cn.xml \
+            || echo "::warning::百视通频道补全失败，保留现状"
+
+      - name: Add display-name aliases
+        run: python3 scripts/add-alias.py epg/epg_cn.xml
+
+      # 放在所有补全步骤之后，确保 4K、地面、付费、百视通台都获得次日覆盖保护
+      - name: Roll forward stale channels
+        run: |
+          python3 scripts/roll-forward.py epg/epg_cn.xml epg/epg_cn.xml \
+            || echo "::warning::顺延步骤失败，保留现状"
+
+      - name: Finalize, clean and index
+        run: python3 scripts/finalize-epg.py epg/epg_cn.xml
+
+      - name: Self-check 4K, aliases and window
+        run: |
+          check() {
+            n="$(grep -c "$1" epg/epg_cn.xml || true)"
+            echo "$2: $n"
+            [ "${n:-0}" -ge "$3" ] || { echo "::error::$2 数量不足，放弃提交"; exit 1; }
+          }
+          check '<programme[^>]*channel="湖南卫视4K"' "湖南卫视4K 节目数" 10
+          check '<programme[^>]*channel="CCTV-4K"' "CCTV-4K 节目数" 10
+          check '<display-name lang="zh">CCTV-1综合</display-name>' "CCTV-1综合 别名" 1
+          check '<display-name lang="zh">CCTV-16奥林匹克</display-name>' "CCTV-16奥林匹克 别名" 1
+          check '<programme[^>]*channel="超级体育"' "超级体育 节目数" 5
+
+      - name: Commit EPG
+        run: |
+          git config user.name  "epg-bot"
+          git config user.email "epg-bot@users.noreply.github.com"
+          git fetch origin main
+          git rebase origin/main
+          git add epg/
+          if git diff --cached --quiet; then
+            echo "No EPG change, skip commit."
+          else
+            git commit -m "chore: update EPG $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M CST')"
+            git push
+          fi

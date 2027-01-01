@@ -114,7 +114,11 @@ jobs:
             echo "::warning::未配置 JSDMIRROR_API_KEY，跳过 jsdmirror 清缓存"
             exit 0
           fi
+          # 接口限流 2 次/分钟，每次请求间隔 31 秒，避免 429
+          first=1
           for p in epg_cn.xml epg_cn.xml.gz epg_lite.xml epg_lite.xml.gz; do
+            [ "${first}" -eq 1 ] || sleep 31
+            first=0
             resp="$(curl -sS --max-time 30 -w '\nHTTP:%{http_code}' -X POST "https://cache.jsdmirror.com/api/v1/purge" \
               -H "Content-Type: application/json" \
               -H "X-API-Key: ${JSDMIRROR_API_KEY}" \

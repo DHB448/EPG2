@@ -3,11 +3,13 @@
 """
 管线最后一步：统一时间窗与校验，再生成所有最终产物。
 
-1) 时间统一东八区；清理零时长、无主频道、已过期、重复和过远节目；
-2) 门禁：频道数 >= 100，且绝大多数频道都有未来节目；不过关则退出 1，保留上次提交；
-3) 生成 epg_cn.xml / epg_cn.xml.gz（保留现在-6h ~ 后天+6h）；
-4) 生成 epg_lite.xml / epg_lite.xml.gz（只留 title，现在-1h ~ 明天 23:59）；
+1) 时间统一东八区；清理零时长、无主频道、超出窗口和重复节目；
+2) 门禁：频道数 >= 100；不过关则退出 1，保留上次提交；
+3) 生成 epg_cn.xml / epg_cn.xml.gz（回看优先：今天 + 过去 HISTORY_DAYS 天，不含未来）；
+4) 生成 epg_lite.xml / epg_lite.xml.gz（只留 title，窗口与全量版一致）；
 5) 根据最终真实文件生成 index.json（避免元数据与实际不符）。
+
+历史由 keep-history.py 合并上次提交逐日累积，满 N+1 天后滚动删除最旧一天。
 
 用法: finalize-epg.py epg/epg_cn.xml
 """
@@ -21,11 +23,7 @@ import xml.etree.ElementTree as ET
 
 TZ = dt.timezone(dt.timedelta(hours=8))
 MIN_CHANNELS = 100
-MAX_STALE_CHANNELS = 5
-PAST_HOURS = 6
-FULL_DAYS = 2
-LITE_PAST_HOURS = 1
-LITE_DAYS = 1
+HISTORY_DAYS = 6          # 今天 + 往前 6 天 = 7 个日历日，不留未来
 
 
 def now_cst():
@@ -53,10 +51,10 @@ def gzip_bytes(data):
 def main(src):
     now = now_cst()
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    lo = now - dt.timedelta(hours=PAST_HOURS)
-    hi = today + dt.timedelta(days=FULL_DAYS, hours=6)
-    lite_lo = now - dt.timedelta(hours=LITE_PAST_HOURS)
-    lite_hi = today + dt.timedelta(days=LITE_DAYS + 1) - dt.timedelta(seconds=1)
+    lo = today - dt.timedelta(days=HISTORY_DAYS)
+    hi = today + dt.timedelta(days=1)
+    lite_lo = lo
+    lite_hi = hi - dt.timedelta(seconds=1)
 
     tree = ET.parse(src)
     root = tree.getroot()
@@ -75,30 +73,31 @@ def main(src):
         s, e = parse(p.get("start")), parse(p.get("stop"))
         key = (cid, s, e, (p.findtext("title") or "").strip())
         if (not s or not e or e <= s or cid not in chans
-                or e <= lo or s > hi or key in seen):
+                or s < lo or s >= hi or key in seen):
             root.remove(p)
             removed += 1
             continue
         seen.add(key)
 
     nch, nprog = len(chans), len(root.findall("programme"))
-    future = {p.get("channel") for p in root.findall("programme")
-              if parse(p.get("stop")) and parse(p.get("stop")) > now}
-    stale = sorted(set(chans) - future)
-    print("规范化：%d 频道 / %d 条节目，清理 %d 条，未来无节目 %d 个" % (nch, nprog, removed, len(stale)))
-    if stale:
-        print("  无未来节目：" + "、".join(stale[:15]))
+    covered = {p.get("channel") for p in root.findall("programme")}
+    empty = sorted(set(chans) - covered)
+    print("规范化：%d 频道 / %d 条节目，清理 %d 条，无节目频道 %d 个（窗口 %s ~ %s）"
+          % (nch, nprog, removed, len(empty),
+             lo.strftime("%Y-%m-%d"), (hi - dt.timedelta(days=1)).strftime("%Y-%m-%d")))
+    if empty:
+        print("  无节目频道：" + "、".join(empty[:15]))
     if nch < MIN_CHANNELS:
         raise SystemExit("门禁失败：频道数 %d < %d，保留上次提交" % (nch, MIN_CHANNELS))
-    if len(stale) > MAX_STALE_CHANNELS:
-        raise SystemExit("门禁失败：%d 个频道无未来节目（上限 %d），保留上次提交" % (len(stale), MAX_STALE_CHANNELS))
+    if nprog < 1000:
+        raise SystemExit("门禁失败：节目数仅 %d 条，保留上次提交" % nprog)
 
     ET.indent(tree, space="  ")
     full_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     atomic_write(src, full_bytes)
     atomic_write(src + ".gz", gzip_bytes(full_bytes))
 
-    # 瘦身版：只留 display-name 与 title，收紧时间窗
+    # 瘦身版：只留 display-name 与 title，窗口与全量版一致
     lite = ET.Element("tv", {"generator-info-name": "epg2-lite"})
     lite_progs = {}
     for p in root.findall("programme"):

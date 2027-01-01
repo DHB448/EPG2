@@ -21,6 +21,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 先备份上次提交的 EPG：update-epg.sh 会直接覆盖 epg/epg_cn.xml，
+      # 之后靠这份备份把补录频道的历史逐日累积起来。
+      - name: Backup previous EPG
+        run: cp -f epg/epg_cn.xml "${RUNNER_TEMP}/epg_cn.prev.xml" || echo "::warning::无上次 EPG 可备份"
+
       - name: Fetch upstream EPG
         run: bash scripts/update-epg.sh
 
@@ -45,11 +50,19 @@ jobs:
       - name: Add display-name aliases
         run: python3 scripts/add-alias.py epg/epg_cn.xml
 
-      # 放在所有补全步骤之后，确保 4K、地面、付费、百视通台都获得次日覆盖保护
-      - name: Roll forward stale channels
+      # 历史累积模式下不再做「顺延/续一天」：该脚本会删除已结束节目并补未来，
+      # 与「只留今天 + 过去 6 天」的目标相反，且会破坏已累积的历史。
+      # - name: Roll forward stale channels
+      #   run: python3 scripts/roll-forward.py epg/epg_cn.xml epg/epg_cn.xml
+
+      # 回看优先：合并上次备份的历史 + 本次新排期，只留「今天 + 往前 6 天」共 7 个日历日，
+      # 删掉所有未来节目；超过 7 天自动丢弃最旧一天。补录频道由此逐日累积到 7 天。
+      - name: Keep last 7 days (accumulated history, no future)
+        env:
+          HISTORY_DAYS: "6"
         run: |
-          python3 scripts/roll-forward.py epg/epg_cn.xml epg/epg_cn.xml \
-            || echo "::warning::顺延步骤失败，保留现状"
+          python3 scripts/keep-history.py epg/epg_cn.xml epg/epg_cn.xml "${RUNNER_TEMP}/epg_cn.prev.xml"
+          echo "历史窗口自检：$(grep -c '<programme ' epg/epg_cn.xml || true) 条节目"
 
       - name: Finalize, clean and index
         run: python3 scripts/finalize-epg.py epg/epg_cn.xml

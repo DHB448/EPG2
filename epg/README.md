@@ -34,7 +34,7 @@ Gitee 镜像（每日同步 `.gz` 与 `index.json`，国内访问更快）：
 | `fanmingming/live` 的 `e.xml` | 主源，央视 + 卫视 | `update-epg.sh` + `slim-epg.py` |
 | `epg.51zmt.top:8000/e.xml.gz` | 主源失败时的全量兜底；同时补 19 个付费/轮播台 | `update-epg.sh` + `fill-51zmt.py` |
 | `epg.51zmt.top:8000/api/diyp/` | 22 个湖北/武汉地面台、CHC家庭影院、CCTV4 欧洲/美洲等 | `add-local-epg.py` |
-| `epg.catvod.com/epg.xml` | 25 个百视通增值台（需浏览器 UA） | `fill-catvod.py` |
+| `epg.catvod.com/epg.xml` | 百视通增值台；老张返回占位时的湖北/武汉地面台兜底（需浏览器 UA） | `fill-catvod.py` |
 
 4K 频道由 `add-4k.py` 复制同播高清台的节目单生成（CCTV4K 除外，它有独立源）；`add-alias.py` 补挂 display-name 别名。
 

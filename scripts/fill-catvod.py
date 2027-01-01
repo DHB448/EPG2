@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""用 epg.catvod.com 的公开节目单补百视通增值台（超级体育/黑莓电影等）。
+"""用 epg.catvod.com 的公开节目单补百视通增值台与湖北/武汉地面台。
 
 无 UA 时上游返回 403，需带浏览器 UA 与 Referer。
 平移锚点：若源已同时覆盖今天和明天则不平移；否则按最早一天平移到今天（不往过去搬）。
+老张 diyp 对湖北/武汉地面台常返回「暂未提供节目预告信息」占位，
+这里用 catvod 的真实排期兜底；历史部分由 keep-history.py 从上次的 EPG 累积恢复。
 用法: fill-catvod.py 目标.xml [源.xml]
 """
 import datetime as dt
@@ -24,7 +26,15 @@ NAMES = [
     "军事评论", "农业致富", "热播精选", "武搏世界", "炫舞未来",
     "怡伴健康", "中国功夫", "家有购物", "烽烟剧场", "至臻视界4K",
     "广东影视",
+    # 湖北/武汉地面台：老张 diyp 返回占位时的真实排期兜底
+    "湖北综合", "湖北经视", "湖北垄上", "湖北影视", "湖北教育",
+    "武汉新闻综合", "武汉电视剧", "武汉教育", "武汉文体",
 ]
+
+# 目标频道名 -> catvod 里的 display-name（不同名才需要）
+ALIAS = {
+    "武汉文体": "武汉都市文体",
+}
 
 
 def read_any(path):
@@ -107,7 +117,7 @@ def main(dst_xml, src_xml=None):
         if cover.get(name, "") >= nowkey:
             skipped.append("%s(已有)" % name)
             continue
-        sid = src_id.get(name)
+        sid = src_id.get(ALIAS.get(name, name))
         rows = progs_by.get(sid) if sid else None
         if not rows:
             skipped.append("%s(源里没有)" % name)

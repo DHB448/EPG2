@@ -117,20 +117,16 @@ jobs:
             echo "::warning::未配置 JSDMIRROR_API_KEY，跳过 jsdmirror 清缓存"
             exit 0
           fi
-          # 接口限流 2 次/分钟，每次请求间隔 31 秒，避免 429
-          first=1
-          for p in epg_cn.xml epg_cn.xml.gz epg_lite.xml epg_lite.xml.gz; do
-            [ "${first}" -eq 1 ] || sleep 31
-            first=0
-            resp="$(curl -sS --max-time 30 -w '\nHTTP:%{http_code}' -X POST "https://cache.jsdmirror.com/api/v1/purge" \
-              -H "Content-Type: application/json" \
-              -H "X-API-Key: ${JSDMIRROR_API_KEY}" \
-              -d "{\"url\":\"https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/${p}\",\"method\":\"invalidate\"}" 2>&1)"
-            echo "jsdmirror $p 响应: $(printf '%s' "$resp" | head -c 400 | tr '\n' ' ')"
-            printf '%s' "$resp" | grep -Eq '"success"[[:space:]]*:[[:space:]]*true' \
-              && echo "purged jsdmirror $p" \
-              || echo "::warning::purge jsdmirror $p 失败（见上方响应，不影响其他地址）"
-          done
+          # 只清瘦身版，积分消耗降到 2 积分/次；单文件无需限流间隔
+          p="epg_lite.xml.gz"
+          resp="$(curl -sS --max-time 30 -w '\nHTTP:%{http_code}' -X POST "https://cache.jsdmirror.com/api/v1/purge" \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: ${JSDMIRROR_API_KEY}" \
+            -d "{\"url\":\"https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/${p}\",\"method\":\"invalidate\"}" 2>&1)"
+          echo "jsdmirror $p 响应: $(printf '%s' "$resp" | head -c 400 | tr '\n' ' ')"
+          printf '%s' "$resp" | grep -Eq '"success"[[:space:]]*:[[:space:]]*true' \
+            && echo "purged jsdmirror $p" \
+            || echo "::warning::purge jsdmirror $p 失败（见上方响应，不影响其他地址）"
 
       - name: Mirror EPG to Gitee (optional)
         env:

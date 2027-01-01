@@ -1,9 +1,12 @@
 name: epg2-sync
 
 on:
-  # UTC 21:00 = 北京时间次日 05:00，每天自动运行一次
+  # GitHub cron 用 UTC，对应北京时间 02:00 / 05:00 / 08:30
+  # 多时间点互补，避免 GitHub 定时偶发延迟或跳过导致当天没有节目单
   schedule:
-    - cron: '0 21 * * *'
+    - cron: '0 18 * * *'   # 北京时间 02:00
+    - cron: '0 21 * * *'   # 北京时间 05:00
+    - cron: '30 0 * * *'   # 北京时间 08:30
   workflow_dispatch:
 
 concurrency:

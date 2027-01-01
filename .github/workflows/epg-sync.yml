@@ -115,12 +115,14 @@ jobs:
             exit 0
           fi
           for p in epg_cn.xml epg_cn.xml.gz epg_lite.xml epg_lite.xml.gz; do
-            curl -fsS --max-time 30 -X POST "https://cache.jsdmirror.com/api/v1/purge" \
+            resp="$(curl -sS --max-time 30 -w '\nHTTP:%{http_code}' -X POST "https://cache.jsdmirror.com/api/v1/purge" \
               -H "Content-Type: application/json" \
               -H "X-API-Key: ${JSDMIRROR_API_KEY}" \
-              -d "{\"url\":\"https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/${p}\",\"method\":\"invalidate\"}" \
+              -d "{\"url\":\"https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/${p}\",\"method\":\"invalidate\"}" 2>&1)"
+            echo "jsdmirror $p 响应: $(printf '%s' "$resp" | head -c 400 | tr '\n' ' ')"
+            printf '%s' "$resp" | grep -Eq '"success"[[:space:]]*:[[:space:]]*true' \
               && echo "purged jsdmirror $p" \
-              || echo "::warning::purge jsdmirror $p 失败（不影响其他地址）"
+              || echo "::warning::purge jsdmirror $p 失败（见上方响应，不影响其他地址）"
           done
 
       - name: Mirror EPG to Gitee (optional)

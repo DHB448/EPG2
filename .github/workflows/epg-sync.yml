@@ -78,7 +78,8 @@ jobs:
           check '<programme[^>]*channel="CCTV-4K"' "CCTV-4K 节目数" 10
           check '<display-name lang="zh">CCTV-1综合</display-name>' "CCTV-1综合 别名" 1
           check '<display-name lang="zh">CCTV-16奥林匹克</display-name>' "CCTV-16奥林匹克 别名" 1
-          check '<programme[^>]*channel="超级体育"' "超级体育 节目数" 5
+          # 历史模式下不再预告未来，当天快结束时 catvod 可能只剩几条，确认未断供即可
+          check '<programme[^>]*channel="超级体育"' "超级体育 节目数" 1
 
       - name: Commit EPG
         run: |

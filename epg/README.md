@@ -20,10 +20,14 @@
 - 备用全量源快照（51zmt，101 频道）：
   `https://raw.githubusercontent.com/DHB448/EPG2/main/epg/epg_51zmt.xml.gz`
 
-Gitee 镜像（每日同步 `.gz` 与 `index.json`，国内访问更快）：
-- 完整版 gzip：`https://gitee.com/the-cold-wind-howls/epg2/raw/master/epg/epg_cn.xml.gz`
-- 瘦身版 gzip：`https://gitee.com/the-cold-wind-howls/epg2/raw/master/epg/epg_lite.xml.gz`
-- 备用全量快照：`https://gitee.com/the-cold-wind-howls/epg2/raw/master/epg/epg_51zmt.xml.gz`
+Gitee 镜像（每日同步 `.gz` 与 `index.json`，国内直连最快；注意用 `raw.giteeusercontent.com` 直链，旧的 `gitee.com/.../raw/...` 会 302 跳转，部分播放器不跟随会拉取失败）：
+- 完整版 gzip：`https://raw.giteeusercontent.com/the-cold-wind-howls/epg2/raw/master/epg/epg_cn.xml.gz`
+- 瘦身版 gzip：`https://raw.giteeusercontent.com/the-cold-wind-howls/epg2/raw/master/epg/epg_lite.xml.gz`
+- 备用全量快照：`https://raw.giteeusercontent.com/the-cold-wind-howls/epg2/raw/master/epg/epg_51zmt.xml.gz`
+
+备用 CDN 镜像（同步自 GitHub，Gitee 直链不可用时可换用）：
+- `https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/epg_cn.xml.gz`
+- `https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/epg_lite.xml.gz`
 
 频道按名字匹配：直播源里的 `tvg-id` / 频道名要与节目单中的 `display-name` 一致。本仓库已为央视各台、CCTV16、CCTV4 欧洲/美洲、CHC、4K 台等补挂常见别名。
 

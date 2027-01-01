@@ -104,6 +104,25 @@ jobs:
               && echo "purged $p" || echo "::warning::purge $p 失败（不影响 GitHub/Gitee 地址）"
           done
 
+      # cdn.jsdmirror.com 有独立缓存，需用它自己的刷新接口（需要 API Key）。
+      # 未配置 Secret 时只告警跳过，不影响 GitHub / jsDelivr / Gitee 地址。
+      - name: Purge JSDMirror cache (optional)
+        env:
+          JSDMIRROR_API_KEY: ${{ secrets.JSDMIRROR_API_KEY }}
+        run: |
+          if [ -z "${JSDMIRROR_API_KEY:-}" ]; then
+            echo "::warning::未配置 JSDMIRROR_API_KEY，跳过 jsdmirror 清缓存"
+            exit 0
+          fi
+          for p in epg_cn.xml epg_cn.xml.gz epg_lite.xml epg_lite.xml.gz; do
+            curl -fsS --max-time 30 -X POST "https://cache.jsdmirror.com/api/v1/purge" \
+              -H "Content-Type: application/json" \
+              -H "X-API-Key: ${JSDMIRROR_API_KEY}" \
+              -d "{\"url\":\"https://cdn.jsdmirror.com/gh/DHB448/EPG2@main/epg/${p}\",\"method\":\"invalidate\"}" \
+              && echo "purged jsdmirror $p" \
+              || echo "::warning::purge jsdmirror $p 失败（不影响其他地址）"
+          done
+
       - name: Mirror EPG to Gitee (optional)
         env:
           GITEE_USER: ${{ secrets.GITEE_USER }}
